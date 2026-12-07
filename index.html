@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TEAM 부뇌복을 모집합니다</title>
+<style>
+  :root { --bg:#f7efe5; --card:#fffaf4; --blue:#1f5fbf; --red:#d71f26; --text:#4a3b32; --sub:#8a776a; --line:#ecdccb; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; line-height:1.6; padding:20px 16px 40px; word-break:keep-all; }
+  main { max-width:440px; margin:0 auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:24px 20px; margin-bottom:14px; }
+  header.card { text-align:center; }
+  .balls { display:flex; justify-content:center; gap:10px; margin-bottom:14px; }
+  .balls i { width:34px; height:34px; border-radius:50%; display:block; box-shadow:0 3px 6px rgba(0,0,0,.18); }
+  .balls i:nth-child(1) { background:radial-gradient(circle at 35% 30%, #ff8a8a, #d71f26 55%, #9c0f16); }
+  .balls i:nth-child(2) { background:radial-gradient(circle at 35% 30%, #ffffff, #fdfdfd 55%, #d4d4d4); }
+  .balls i:nth-child(3) { background:radial-gradient(circle at 35% 30%, #86b4ff, #1f5fbf 55%, #123c80); }
+  .eyebrow { color:var(--sub); font-size:14px; }
+  h1 { font-size:27px; margin:4px 0 12px; }
+  h1 span { color:var(--red); }
+  .when { background:var(--bg); border-radius:12px; padding:12px; font-weight:700; }
+  .desc { margin-top:12px; font-size:15px; }
+  h2 { font-size:17px; margin-bottom:12px; }
+  .choices { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  button { font:inherit; cursor:pointer; border-radius:12px; border:1.5px solid var(--line); background:#fff; color:var(--text); padding:14px 0; font-weight:700; }
+  button[aria-pressed="true"] { background:var(--blue); border-color:var(--blue); color:#fff; }
+  form { margin-top:12px; display:none; }
+  form.show { display:block; }
+  input { width:100%; font:inherit; font-size:16px; padding:14px; border-radius:12px; border:1.5px solid var(--line); background:#fff; color:var(--text); margin-bottom:8px; }
+  .submit { width:100%; background:var(--blue); border-color:var(--blue); color:#fff; }
+  button:disabled { opacity:.6; cursor:default; }
+  #msg { margin-top:10px; text-align:center; font-size:14px; color:var(--blue); min-height:1.6em; }
+  .group { margin-bottom:12px; }
+  .group b { font-size:14px; }
+  .names { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .names span { background:var(--bg); border-radius:999px; padding:4px 12px; font-size:14px; }
+  .names em { font-style:normal; color:var(--sub); font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <header class="card">
+    <div class="balls" aria-hidden="true"><i></i><i></i><i></i></div>
+    <p class="eyebrow">보치아 프로그램 마지막 회기</p>
+    <h1><span>TEAM 부뇌복</span>을<br>모집합니다</h1>
+    <div class="when">12월 10일(목) 14:00 ~ 15:30</div>
+    <p class="desc">잠깐 와서 <b>공 던지고 가면 됩니다!</b><br>원하는 시간에 들렀다 가세요.<br>계속 있지 않아도 괜찮아요.</p>
+  </header>
+
+  <section class="card">
+    <h2>함께하시나요?</h2>
+    <div class="choices">
+      <button type="button" data-status="참석" aria-pressed="false">🙋 참석</button>
+      <button type="button" data-status="미정" aria-pressed="false">🤔 미정</button>
+      <button type="button" data-status="불참" aria-pressed="false">🙏 불참</button>
+    </div>
+    <form id="form">
+      <input id="name" type="text" maxlength="20" placeholder="이름을 입력해 주세요" autocomplete="name" required>
+      <button type="submit" class="submit" id="submit">제출하기</button>
+    </form>
+    <p id="msg" role="status"></p>
+  </section>
+
+  <section class="card">
+    <h2>현재 응답 현황</h2>
+    <div id="list"><em>불러오는 중…</em></div>
+  </section>
+</main>
+
+<script>
+  // ▼ Apps Script 웹앱 URL(…/exec)을 따옴표 안에 붙여넣으세요
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzcVW_dx7a9An5wOUF_x3HrfD0CoVFn5eCfWks--C72hL15woSORSviGyFwFjVQ2lA/exec";
+
+  const $ = (id) => document.getElementById(id);
+  const choiceButtons = document.querySelectorAll("[data-status]");
+  const ready = SCRIPT_URL.startsWith("https://");
+  let status = "";
+
+  // 참석/미정/불참 선택
+  choiceButtons.forEach((btn) => btn.addEventListener("click", () => {
+    status = btn.dataset.status;
+    choiceButtons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+    $("form").classList.add("show");
+    $("msg").textContent = "";
+    $("name").focus();
+  }));
+
+  // 현황 표시
+  function render(rows) {
+    const list = $("list");
+    list.textContent = "";
+    ["참석", "미정", "불참"].forEach((s) => {
+      const people = rows.filter((r) => r.status === s);
+      const group = document.createElement("div");
+      group.className = "group";
+      const title = document.createElement("b");
+      title.textContent = s + " " + people.length + "명";
+      const names = document.createElement("div");
+      names.className = "names";
+      people.forEach((p) => {
+        const chip = document.createElement("span");
+        chip.textContent = p.name;
+        names.appendChild(chip);
+      });
+      if (!people.length) names.innerHTML = "<em>아직 없어요</em>";
+      group.append(title, names);
+      list.appendChild(group);
+    });
+  }
+
+  async function request(options) {
+    const res = await fetch(SCRIPT_URL, options);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error);
+    return data.rows;
+  }
+
+  // 제출
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = $("name").value.trim();
+    if (!name) { $("msg").textContent = "이름을 입력해 주세요."; return; }
+    if (!ready) { $("msg").textContent = "아직 저장 주소(SCRIPT_URL)가 연결되지 않았어요."; return; }
+    $("submit").disabled = true;
+    $("msg").textContent = "저장 중…";
+    try {
+      // Content-Type을 지정하지 않아야 CORS 사전요청(preflight)이 생기지 않음
+      render(await request({ method: "POST", body: JSON.stringify({ name, status }) }));
+      $("msg").textContent = name + "님, '" + status + "'으로 저장됐어요!";
+      $("name").value = "";
+      $("form").classList.remove("show");
+      choiceButtons.forEach((b) => b.setAttribute("aria-pressed", "false"));
+    } catch (err) {
+      $("msg").textContent = "저장하지 못했어요. 잠시 후 다시 눌러 주세요.";
+    } finally {
+      $("submit").disabled = false;
+    }
+  });
+
+  // 처음 접속 시 현황 불러오기
+  if (ready) {
+    request().then(render).catch(() => { $("list").innerHTML = "<em>현황을 불러오지 못했어요.</em>"; });
+  } else {
+    render([]);
+  }
+</script>
+</body>
+</html>
